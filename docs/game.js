@@ -349,7 +349,7 @@ function update(dt){
 function save(){dirty=0;if(!started)return;let s='';for(const v of W)s+=String.fromCharCode(65+v);store.set('blocks.world',{w:s,p:[P.x,P.y,P.z,P.yaw,P.pitch,P.fly],bar,sel})}
 function load(){const s=store.get('blocks.world');if(!s||typeof s.w!=='string'||s.w.length!==W.length)return false;for(let i=0;i<W.length;i++){const v=s.w.charCodeAt(i)-65;W[i]=B[v]?v:0}
   [P.x,P.y,P.z,P.yaw,P.pitch,P.fly]=s.p;if(hits())respawn();bar=s.bar;sel=s.sel;return true}
-addEventListener('beforeunload',save);
+addEventListener('beforeunload',()=>{if(state!=='menu')save()}); // uma aba parada no menu não grava por cima de outra
 
 /* ---------- Desenho ---------- */
 let menuA=.7,handId=-1;
