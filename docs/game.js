@@ -341,7 +341,8 @@ function lock(){if(document.pointerLockElement)return;const bad=()=>{lockFails++
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===canvas;if(locked){lockFails=0;$('hint').hidden=true}else if(was&&state==='play')pause()});
 function release(){keys.clear();mouse.l=mouse.r=false;prog0=0}
 function show(id){for(const s of['main','settings','keys','palette'])$(s).hidden=s!==id;$('hud').hidden=state!=='play'}
-function resume(){state='play';document.activeElement?.blur();release();show(null);$('hint').hidden=true;$('mode').hidden=!P.fly;lock()}
+let escHeld=false; // ESC fechou a lista de blocos: só prende o mouse ao soltar a tecla
+function resume(){state='play';document.activeElement?.blur();release();show(null);$('hint').hidden=true;$('mode').hidden=!P.fly;if(!escHeld)lock()}
 function mainMenu(){const p=state==='pause';$('title').textContent=p?'Pausado':'BLOCKS';$('tag').textContent=p?'Seu mundo é salvo sozinho neste navegador.':'Um mundo de 30 × 30 × 30 cubos. Ele é todo seu.';
   $('play').textContent=p||started?'Continuar':'Jogar';$('new').hidden=p||!started;$('quit').hidden=!p;$('new').textContent='Novo mundo';show('main')}
 function pause(){state='pause';release();if(document.pointerLockElement)document.exitPointerLock();save();mainMenu()}
@@ -353,7 +354,7 @@ $('openSet').onclick=()=>{syncCfg();show('settings')};$('openKeys').onclick=()=>
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=mainMenu);
 
 addEventListener('keydown',e=>{
-  if(e.code==='Escape'){if(state==='play')pause();else if(state==='palette')resume();else if($('main').hidden)mainMenu();return}
+  if(e.code==='Escape'){if(e.repeat||escHeld)return;if(state==='play')pause();else if(state==='palette'){escHeld=true;resume()}else if($('main').hidden)mainMenu();return}
   if(state==='palette'){if(e.code==='KeyE')resume();return}
   if(state!=='play')return;
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^F\d/.test(e.code))e.preventDefault();
@@ -362,8 +363,8 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyF'){P.fly=!P.fly;P.vy=0;$('mode').hidden=!P.fly}
   if(e.code==='KeyE'){state='palette';release();document.exitPointerLock?.();show('palette')}
 });
-addEventListener('keyup',e=>keys.delete(e.code));
-addEventListener('blur',()=>{if(state==='play')pause()});
+addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Escape'&&escHeld){escHeld=false;if(state==='play')lock()}});
+addEventListener('blur',()=>{escHeld=false;if(state==='play')pause()});
 addEventListener('mousemove',e=>{if(state!=='play'||(!locked&&lockFails<=3))return;const k=.0022*cfg.sens/100;P.yaw-=e.movementX*k;P.pitch=Math.max(-1.55,Math.min(1.55,P.pitch-e.movementY*k))});
 canvas.addEventListener('mousedown',e=>{if(state!=='play')return;e.preventDefault();if(!locked){lock();if(lockFails<=3)return}
   if(e.button===0)mouse.l=true;if(e.button===2){mouse.r=true;placeT=0}
